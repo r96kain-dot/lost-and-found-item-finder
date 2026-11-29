@@ -25,7 +25,6 @@ const matchDetailsQuery = `
         l.notes AS lost_notes,
         l.contact_method AS lost_contact_method,
         l.contact_detail AS lost_contact_detail,
-        l.photo_key IS NOT NULL AS lost_has_photo,
         l.report_status AS lost_report_status,
         l.created_at AS lost_created_at,
         l.collected_at AS lost_collected_at,
@@ -39,7 +38,6 @@ const matchDetailsQuery = `
         f.notes AS found_notes,
         f.contact_method AS found_contact_method,
         f.contact_detail AS found_contact_detail,
-        f.photo_key IS NOT NULL AS found_has_photo,
         f.received_at AS found_received_at,
         f.report_status AS found_report_status,
         f.created_at AS found_created_at,
@@ -67,8 +65,6 @@ function formatMatch(row, includeContact = false) {
 
             // For Alex: return filed date with each report
             created_at: row[`${prefix}_created_at`],
-
-            has_photo: Boolean(row[`${prefix}_has_photo`])
         };
 
         // This will only include contact details when viewing from specific match

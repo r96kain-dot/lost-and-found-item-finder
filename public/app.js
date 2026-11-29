@@ -1021,7 +1021,6 @@ function initView() {
         );
     } else if (status === "not-a-match") {
         showBanner("info", "Marked as not a match" + reviewed + ".");
-      showBanner("info", "Marked as not a match" + reviewed + ".");
     } else if (status === "collected") {
       showBanner("success", "Released to the owner. This case is closed.");
     } else if (!found.received_at) {
