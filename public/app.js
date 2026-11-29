@@ -414,28 +414,29 @@ function timeSince(value) {
 // A bug during testing found stale matches still appeared at the top despite being unavailable
 // These fixes are to address that issue, adding an Unavailable tag.
 function matchStatus(match) {
-    if (match.decision === "rejected") return "not-a-match";
+  if (match.decision === "rejected") return "not-a-match";
 
-    if (match.decision === "approved") {
-        return match.lost_report.report_status === "collected"
-            ? "collected"
-            : "approved";
-    }
+  if (match.decision === "approved") {
+    return match.lost_report.report_status === "collected"
+      ? "collected"
+      : "approved";
+  }
 
-    const available = [match.lost_report, match.found_report].every(
-        (report) => ["submitted", "under_review"].includes(report.report_status)
-    );
+  const available = [match.lost_report, match.found_report].every((report) =>
+    ["submitted", "under_review"].includes(report.report_status),
+  );
 
-    return available ? "needs-review" : "unavailable";
+  return available ? "needs-review" : "unavailable";
 }
-// Match Status values as words. 
+
+// Match Status values as words.
 // Added "Unavailable" during a bugfix
 const MATCH_LABELS = {
-    "needs-review": "Needs review",
-    approved: "Approved",
-    collected: "Collected",
-    "not-a-match": "Not a match",
-    unavailable: "Unavailable",
+  "needs-review": "Needs review",
+  approved: "Approved",
+  collected: "Collected",
+  "not-a-match": "Not a match",
+  unavailable: "Unavailable",
 };
 
 // One report's cell: item and colour, then reference and area.
@@ -449,27 +450,27 @@ function matchReportCell(report) {
 
 // Builds a table row for one match, in the same layout as the designs.
 function matchRow(match) {
-    const status = matchStatus(match);
+  const status = matchStatus(match);
   // Added "Unavailable" support to our table
-    const closed =
-        status === "collected" ||
-        status === "not-a-match" ||
-        status === "unavailable";
+  const closed =
+    status === "collected" ||
+    status === "not-a-match" ||
+    status === "unavailable";
   const score = Math.round(match.total_score);
   const scoreClass = closed ? "closed" : score >= 70 ? "high" : "mid";
   const days = (Date.now() - toDate(match.created_at)) / 864e5;
 
-    let waiting = escapeHtml(timeSince(match.created_at));
+  let waiting = escapeHtml(timeSince(match.created_at));
 
-    if (status === "unavailable") {
-        waiting = `<span class="waiting--closed">Unavailable</span>`;
-    } else if (closed) {
-        waiting = `<span class="waiting--closed">Closed ${escapeHtml(
-            timeSince(match.reviewed_at || match.created_at).toLowerCase(),
-        )} ago</span>`;
-    } else if (days > 3) {
-        waiting = `<span class="waiting--late">${waiting} <span aria-hidden="true">!</span><span class="visually-hidden">(over 3 days)</span></span>`;
-    }
+  if (status === "unavailable") {
+    waiting = `<span class="waiting--closed">Unavailable</span>`;
+  } else if (closed) {
+    waiting = `<span class="waiting--closed">Closed ${escapeHtml(
+      timeSince(match.reviewed_at || match.created_at).toLowerCase(),
+    )} ago</span>`;
+  } else if (days > 3) {
+    waiting = `<span class="waiting--late">${waiting} <span aria-hidden="true">!</span><span class="visually-hidden">(over 3 days)</span></span>`;
+  }
 
   // Needs review opens Review Match; the rest open the View page.
   const action =
@@ -492,119 +493,122 @@ function matchRow(match) {
 // Loads the matches from the backend, fills the stat cards and the table, and
 // sets up the Reference Number search and Match Status filter.
 function initMatchFilter() {
-    const table = document.getElementById("matches-table");
-    if (!table) return;
+  const table = document.getElementById("matches-table");
+  if (!table) return;
 
-    const search = document.getElementById("match-search");
-    const status = document.getElementById("match-status");
-    const empty = document.getElementById("matches-empty");
-    const emptyText = empty.querySelector("td");
-    let total = 0;
+  const search = document.getElementById("match-search");
+  const status = document.getElementById("match-status");
+  const empty = document.getElementById("matches-empty");
+  const emptyText = empty.querySelector("td");
+  let total = 0;
 
-    // Hides rows that don't match, and shows a message if none are left.
-    function applyFilter() {
-        const query = normaliseReference(search.value);
-        let shown = 0;
+  // Hides rows that don't match, and shows a message if none are left.
+  function applyFilter() {
+    const query = normaliseReference(search.value);
+    let shown = 0;
 
-        table.querySelectorAll("tbody tr[data-status]").forEach((row) => {
-            const matchesSearch =
-                query === "" ||
-                row.dataset.references.split(" ").some((ref) => ref.includes(query));
-            const matchesStatus =
-                status.value === "all" || row.dataset.status === status.value;
-            row.hidden = !(matchesSearch && matchesStatus);
-            if (!row.hidden) shown += 1;
-        });
+    table.querySelectorAll("tbody tr[data-status]").forEach((row) => {
+      const matchesSearch =
+        query === "" ||
+        row.dataset.references.split(" ").some((ref) => ref.includes(query));
+      const matchesStatus =
+        status.value === "all" || row.dataset.status === status.value;
+      row.hidden = !(matchesSearch && matchesStatus);
+      if (!row.hidden) shown += 1;
+    });
 
-        emptyText.textContent = total
-            ? "No Potential Matches fit this search."
-            : "No Potential Matches yet.";
-        empty.hidden = shown > 0;
-    }
+    emptyText.textContent = total
+      ? "No Potential Matches fit this search."
+      : "No Potential Matches yet.";
+    empty.hidden = shown > 0;
+  }
 
-    search.addEventListener("input", applyFilter);
-    status.addEventListener("change", applyFilter);
+  search.addEventListener("input", applyFilter);
+  status.addEventListener("change", applyFilter);
 
-    // Gets the current matches from backend and notifies us when info has changed.
-    // This keeps the table updated without needing to refresh the page
-    function loadMatches() {
-        fetch("/api/moderator/matches?decision=all", { credentials: "same-origin" })
-            .then((response) => {
-                if (!response.ok) throw new Error("Unable to load matches.");
-                return response.json();
-            })
-            .then(({ matches }) => {
-                // Clears the previous matches before adding updated results
-                // or else Socket.IO updates would add dupe rows to the table
-                table.querySelectorAll("tbody tr[data-status]").forEach((row) => row.remove());
+  // Gets the current matches from backend and notifies us when info has changed.
+  // This keeps the table updated without needing to refresh the page
+  function loadMatches() {
+    fetch("/api/moderator/matches?decision=all", { credentials: "same-origin" })
+      .then((response) => {
+        if (!response.ok) throw new Error("Unable to load matches.");
+        return response.json();
+      })
+      .then(({ matches }) => {
+        // Clears the previous matches before adding updated results
+        // or else Socket.IO updates would add dupe rows to the table
+        table
+          .querySelectorAll("tbody tr[data-status]")
+          .forEach((row) => row.remove());
 
-                // Sorts matches so ones that need reviewing appear first
-                // matches are also sorted by how long they've waited.
-                //Collected and Rejected matches appear last, uses creation date
-                // if a match doesn't have a review date. (further sorting)
-                const byWait = (a, b) => toDate(a.created_at) - toDate(b.created_at);
-                const waiting = matches
-                    .filter((m) => matchStatus(m) === "needs-review")
-                    .sort(byWait);
-                const approved = matches
-                    .filter((m) => matchStatus(m) === "approved")
-                    .sort(byWait);
-                const closed = matches
-                    .filter((m) => !waiting.includes(m) && !approved.includes(m))
-                    .sort(
-                        (a, b) =>
-                            toDate(b.reviewed_at || b.created_at) -
-                            toDate(a.reviewed_at || a.created_at),
-                    );
-                // Sorted matches back into the table using existing functions
-                // This also keeps the same layout and buttonos while replacing outdated info
-                empty.insertAdjacentHTML(
-                    "beforebegin",
-                    [...waiting, ...approved, ...closed].map(matchRow).join(""),
-                );
-                // Recalcs dashboard numbers using the latest match info
-                const count = (s) => matches.filter((m) => matchStatus(m) === s).length;
-                document.getElementById("stat-awaiting").textContent =
-                    count("needs-review");
-                document.getElementById("stat-late").textContent = matches.filter(
-                    (m) =>
-                        matchStatus(m) === "needs-review" &&
-                        (Date.now() - toDate(m.created_at)) / 864e5 > 3,
-                ).length;
-                document.getElementById("stat-approved").textContent = count("approved");
-                document.getElementById("stat-collected").textContent =
-                    count("collected");
+        // Sorts matches so ones that need reviewing appear first
+        // matches are also sorted by how long they've waited.
+        // Collected and Rejected matches appear last, uses creation date
+        // if a match doesn't have a review date. (further sorting)
+        const byWait = (a, b) => toDate(a.created_at) - toDate(b.created_at);
+        const waiting = matches
+          .filter((m) => matchStatus(m) === "needs-review")
+          .sort(byWait);
+        const approved = matches
+          .filter((m) => matchStatus(m) === "approved")
+          .sort(byWait);
+        const closed = matches
+          .filter((m) => !waiting.includes(m) && !approved.includes(m))
+          .sort(
+            (a, b) =>
+              toDate(b.reviewed_at || b.created_at) -
+              toDate(a.reviewed_at || a.created_at),
+          );
+        // Sorted matches back into the table using existing functions
+        // This also keeps the same layout and buttons while replacing outdated info
+        empty.insertAdjacentHTML(
+          "beforebegin",
+          [...waiting, ...approved, ...closed].map(matchRow).join(""),
+        );
+        // Recalcs dashboard numbers using the latest match info
+        const count = (s) => matches.filter((m) => matchStatus(m) === s).length;
+        document.getElementById("stat-awaiting").textContent =
+          count("needs-review");
+        document.getElementById("stat-late").textContent = matches.filter(
+          (m) =>
+            matchStatus(m) === "needs-review" &&
+            (Date.now() - toDate(m.created_at)) / 864e5 > 3,
+        ).length;
+        document.getElementById("stat-approved").textContent =
+          count("approved");
+        document.getElementById("stat-collected").textContent =
+          count("collected");
 
-                total = matches.length;
-                applyFilter();
-            })
-            .catch(() => {
-                emptyText.textContent =
-                    "We couldn't load the matches. Please refresh the page.";
-                empty.hidden = false;
-            });
-    }
-    // Load matches once when the Moderator first opens the page
-    loadMatches();
+        total = matches.length;
+        applyFilter();
+      })
+      .catch(() => {
+        emptyText.textContent =
+          "We couldn't load the matches. Please refresh the page.";
+        empty.hidden = false;
+      });
+  }
+  // Load matches once when the Moderator first opens the page
+  loadMatches();
 
-    // Socket.IO listens for changes made while the Moderator is viewing this page
-    // the backend only sends a notification
-    if (typeof io === "function") {
-        const socket = io();
-        let connectedBefore = false;
+  // Socket.IO listens for changes made while the Moderator is viewing this page
+  // the backend only sends a notification
+  if (typeof io === "function") {
+    const socket = io();
+    let connectedBefore = false;
 
-        socket.on("connect", () => {
-            // The first connection already has an initial API request
-            // If a disconnected socket reconnects, reload any changes we might have missed
-            if (connectedBefore) loadMatches();
-            connectedBefore = true;
-        });
+    socket.on("connect", () => {
+      // The first connection already has an initial API request
+      // If a disconnected socket reconnects, reload any changes we might have missed
+      if (connectedBefore) loadMatches();
+      connectedBefore = true;
+    });
 
-        socket.on("matches:changed", () => {
-            loadMatches();
-        });
-    }
-    }
+    socket.on("matches:changed", () => {
+      loadMatches();
+    });
+  }
+}
 
 // --- Review Match ------------------------------------------------------------
 
@@ -788,23 +792,23 @@ function initReviewMatch() {
         reportCard(match.lost_report, match.found_report, "lost") +
         reportCard(match.found_report, match.lost_report, "found");
 
-        // Already reviewed: show the saved score and decision, read only.
-        if (match.decision !== "pending") {
-            points.forEach((point) => {
-                point.checked = Number(point.value) === match.moderator_points;
-            });
-            lock(
-                "This match has already been reviewed: " +
-                (match.decision === "approved" ? "Approved." : "Not a match."),
-                "info",
-            );
-        } else if (matchStatus(match) === "unavailable") {
-            // To stop old Review links from approving reports already used elsewhere
-            lock(
-                "One of these reports is no longer available for matching.",
-                "info",
-            );
-        }
+      // Already reviewed: show the saved score and decision, read only.
+      if (match.decision !== "pending") {
+        points.forEach((point) => {
+          point.checked = Number(point.value) === match.moderator_points;
+        });
+        lock(
+          "This match has already been reviewed: " +
+            (match.decision === "approved" ? "Approved." : "Not a match."),
+          "info",
+        );
+      } else if (matchStatus(match) === "unavailable") {
+        // To stop old Review links from approving reports already used elsewhere
+        lock(
+          "One of these reports is no longer available for matching.",
+          "info",
+        );
+      }
     })
     .catch((error) => lock(error.message));
 
@@ -854,108 +858,118 @@ function initReviewMatch() {
 
 // Shows a time like "21 Aug, 09:14".
 function formatTime(value) {
-  const date = toDate(value);
   return (
-    date.toLocaleDateString("en-NZ", { day: "numeric", month: "short" }) +
+    toDate(value).toLocaleDateString("en-NZ", {
+      day: "numeric",
+      month: "short",
+    }) +
     ", " +
-    date.toLocaleTimeString("en-NZ", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    })
+    formatClock(value)
   );
+}
+
+// Shows a time of day like "09:14".
+function formatClock(value) {
+  return toDate(value).toLocaleTimeString("en-NZ", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
 }
 
 // Builds the match activity history shown on View Match and uses
 // the actual db logs returned by the Match Details API
 function activityRows(match) {
-    const lost = match.lost_report;
-    const found = match.found_report;
+  const lost = match.lost_report;
+  const found = match.found_report;
 
-    // Gives the database actions readable names for the View page
-    const actionLabels = {
-        potential_match_flagged: "Match flagged",
-        match_approved: "Match approved",
-        match_rejected: "Not a match",
-        item_received: "Item received",
-        claim_verified: "Claimant verified",
-        claim_verification_failed: "Claimant verification failed",
-        item_collected: "Item collected",
-    };
+  // Gives the database actions readable names for the View page
+  const actionLabels = {
+    potential_match_flagged: "Match flagged",
+    match_approved: "Match approved",
+    match_rejected: "Not a match",
+    item_received: "Item received",
+    claim_verified: "Claimant verified",
+    claim_verification_failed: "Claimant verification failed",
+    item_collected: "Item collected",
+  };
 
-    // Report submissions happened before the match existed, so their logs
-    // aren't linked to the match ID. This should keep them from the Lost and
-    // Found report details instead.
-    const events = [
-        {
-            when: lost.created_at,
-            event: "Report submitted · Lost",
-            kind: "lost",
-            by: "Reporter",
-            detail: lost.reference_code + " filed.",
-        },
-        {
-            when: found.created_at,
-            event: "Report submitted · Found",
-            kind: "found",
-            by: "Reporter",
-            detail: "Found Report " + found.reference_code + " filed.",
-        },
-    ];
+  // Report submissions happened before the match existed, so their logs
+  // aren't linked to the match ID. This should keep them from the Lost and
+  // Found report details instead.
+  const events = [
+    {
+      when: lost.created_at,
+      event: "Report submitted · Lost",
+      kind: "lost",
+      by: "Reporter",
+      detail: lost.reference_code + " filed.",
+    },
+    {
+      when: found.created_at,
+      event: "Report submitted · Found",
+      kind: "found",
+      by: "Reporter",
+      detail: "Found Report " + found.reference_code + " filed.",
+    },
+  ];
 
-    // Actions affecting both reports are logged separately so
-    // some events will appear twice with different report references
-    for (const log of match.activity_logs || []) {
-        // Finds which report the activity log belongs to
-        const report =
-            log.report_id === lost.report_id
-                ? lost
-                : log.report_id === found.report_id
-                    ? found
-                    : null;
+  // Actions affecting both reports are logged separately so
+  // some events will appear twice with different report references
+  for (const log of match.activity_logs || []) {
+    // Finds which report the activity log belongs to
+    const report =
+      log.report_id === lost.report_id
+        ? lost
+        : log.report_id === found.report_id
+          ? found
+          : null;
 
-        // Show whether the action affected the Lost or Found report(s)
-        let detail = report
-            ? (report === lost ? "Lost" : "Found") +
-            " Report " + report.reference_code + "."
-            : "Report #" + log.report_id + ".";
+    // Show whether the action affected the Lost or Found report(s)
+    let detail = report
+      ? (report === lost ? "Lost" : "Found") +
+        " Report " +
+        report.reference_code +
+        "."
+      : "Report #" + log.report_id + ".";
 
-        // Keeps the score details for flagged andd reviewed match actions
-        if (log.action === "potential_match_flagged") {
-            detail += " Scored " + Math.round(match.automatic_score) + "%.";
-        } else if (
-            log.action === "match_approved" ||
-            log.action === "match_rejected"
-        ) {
-            detail += " Total score " + Math.round(match.total_score) + "%.";
-        }
-
-        events.push({
-            when: log.created_at,
-            event: actionLabels[log.action] || log.action.replace(/_/g, " "),
-            kind:
-                log.action === "potential_match_flagged"
-                    ? "flagged"
-                    : log.action === "item_received"
-                        ? "found"
-                        : "",
-            by: log.moderator || "System",
-            detail: detail,
-        });
+    // Keeps the score details for flagged and reviewed match actions
+    if (log.action === "potential_match_flagged") {
+      detail += " Scored " + Math.round(match.automatic_score) + "%.";
+    } else if (
+      log.action === "match_approved" ||
+      log.action === "match_rejected"
+    ) {
+      detail += " Total score " + Math.round(match.total_score) + "%.";
     }
 
-    // To show the history in time order and builds existing activity table rows
-    return events
-        .filter((e) => e.when)
-        .sort((a, b) => toDate(a.when) - toDate(b.when))
-        .map(
-            (e) =>
-                `<tr><td>${escapeHtml(formatTime(e.when))}</td><td><span class="event${e.kind ? " event--" + e.kind : ""
-                }">${escapeHtml(e.event)}</span></td><td>${escapeHtml(e.by)}</td><td>${escapeHtml(
-                    e.detail,
-                )}</td></tr>`,
-        )
-        .join("");
+    events.push({
+      when: log.created_at,
+      event: actionLabels[log.action] || log.action.replace(/_/g, " "),
+      kind:
+        log.action === "potential_match_flagged"
+          ? "flagged"
+          : log.action === "item_received"
+            ? "found"
+            : "",
+      by: log.moderator || "System",
+      detail: detail,
+    });
+  }
+
+  // To show the history in time order and builds existing activity table rows
+  return events
+    .filter((e) => e.when)
+    .sort((a, b) => toDate(a.when) - toDate(b.when))
+    .map(
+      (e) =>
+        `<tr><td>${escapeHtml(formatTime(e.when))}</td><td><span class="event${
+          e.kind ? " event--" + e.kind : ""
+        }">${escapeHtml(e.event)}</span></td><td>${escapeHtml(e.by)}</td><td>${escapeHtml(
+          e.detail,
+        )}</td></tr>`,
+    )
+    .join("");
 }
 
 // Loads the chosen match and shows where it's up to, with the next step.
@@ -1014,15 +1028,26 @@ function initView() {
         "review-match.html?match=" + match.match_id,
       );
     } else if (status === "unavailable") {
-        // Shows why this pending match can no longer be reviewed
-        showBanner(
-            "info",
-            "This potential match was not approved. One of its reports is no longer available for matching."
-        );
+      // Shows why this pending match can no longer be reviewed
+      showBanner(
+        "info",
+        "This potential match was not approved. One of its reports is no longer available for matching.",
+      );
     } else if (status === "not-a-match") {
-        showBanner("info", "Marked as not a match" + reviewed + ".");
+      showBanner("info", "Marked as not a match" + reviewed + ".");
     } else if (status === "collected") {
-      showBanner("success", "Released to the owner. This case is closed.");
+      // When and by whom, from collected_at and the item_collected log.
+      const release = (match.activity_logs || []).find(
+        (log) => log.action === "item_collected",
+      );
+      const when = lost.collected_at || (release && release.created_at);
+      showBanner(
+        "success",
+        "Released to the owner" +
+          (when ? " on " + formatDate(when) + " at " + formatClock(when) : "") +
+          (release && release.moderator ? " by " + release.moderator : "") +
+          ". This case is closed.",
+      );
     } else if (!found.received_at) {
       showBanner(
         "info",
