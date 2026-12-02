@@ -1,15 +1,11 @@
-# Lost & Found Item Finder
-
-SD203 Investigative Studio 1 team project.
+## Lost & Found Item Finder
 
 ## Team
-
 - Jonathon Kim - Scrum Master + Backend Assistance
 - Alex Ceniza - Frontend + Integration Lead
 - Richard Kainuku - Backend + Database Lead
 
-## Technologies
-
+## Technologies (as per the proposal)
 - HTML
 - CSS
 - JavaScript
@@ -17,27 +13,24 @@ SD203 Investigative Studio 1 team project.
 - Express
 - MySQL
 - Socket.IO
+- Multer (Photo support if needed)
 
-## Setup
-
+## Initial Setup
 1. Clone the repository.
-2. Run:
+2. Run: npm install
+3. Copy .env.example to .env
+4. Update the database settings and SESSION_SECRET in .env
+5. Run the SQL files inside db/sql in numerical order.
+6. Start the application with: npm run dev
+7. Open: http://localhost:3000
 
-   npm install
+## Account Creation
+1. Run node scripts/createModerator.js to create a simple moderator account for MVP
+2. Follow terminal prompts to enter an email and password. This is your Moderator login.
 
-3. Copy `.env.example` to `.env`.
-4. Update the database settings in `.env`.
-5. Run the SQL files inside `db/sql` in numerical order.
-6. Start the application with:
+Things to know about Accounts currently:
+- Write down your password, recovery isn't supported yet.
+- Mod emails can be found in the moderators table, and actions with mod ID in activity_logs to help identify who preformed them
 
-   npm run dev
-
-7. Open:
-
-   http://localhost:3000
-
-## Database
-
-Database name:
-
+## DB Name
 lost_found_db
