@@ -3,10 +3,9 @@
 const pool = require("../db/connection");
 const { receiveItem, collectItem } = require("../services/itemService");
 
-//DO NOT REPEAT YOURSELF This function is a generic handler for item operations (receive and collect)
+//This function is a generic handler for item operations (receive and collect)
 function handler(operation, buildInput){
     return async(req, res) => {
-//i am so mad
         try {
 const result = await operation(pool, {
     ...buildInput(req),

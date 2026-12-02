@@ -20,7 +20,7 @@ function normaliseContact(value, contactMethod) {
 // handover are separate steps
 async function verifyClaimant(
     connection,
-    { reportId, moderatorId, referenceCode, contactDetail }
+    { reportId, matchId, moderatorId, referenceCode, contactDetail }
 ) {
     if (!Number.isInteger(reportId) || reportId <= 0) {
         throw new Error("A valid report ID is required.");
@@ -77,15 +77,16 @@ async function verifyClaimant(
         : "claim_verification_failed";
 
     // Record the verification result only
-    // The item is marked as collected later during handover
+    // The item is marked as collected later during handover by the person in charge
     await connection.query(
         `INSERT INTO activity_logs (
             report_id,
+            match_id,
             moderator_id,
             action
         )
-        VALUES (?, ?, ?)`,
-        [reportId, moderatorId, action]
+        VALUES (?, ?, ?, ?)`,
+        [reportId, matchId, moderatorId, action]
     );
 
     return {

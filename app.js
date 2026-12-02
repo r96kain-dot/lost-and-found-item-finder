@@ -2,7 +2,7 @@ require("dotenv").config();
 
 const express = require("express");
 const session = require("express-session");
-// Added for Express and Socket.IO to run on the same sever
+// Added for Express and Socket.IO to run on the same server
 const http = require("http");
 // Sends live updates to Moderators
 const { Server } = require("socket.io");
@@ -55,10 +55,10 @@ app.use((req, res, next) => {
     // Keeps the current session ID so we know which connections to disconnect
     const sessionId = req.sessionID;
 
-    // This covers new reporots, match reviews, item hand-ins and collections
+    // This covers new reports, match reviews, item hand-ins and collections
     // it SHOULD check if the request is one that changes the report or match info
     if (matchChanged || loggingOut) {
-        // Only want to notify Mods after the request suceeds
+        // Only want to notify Mods after the request succeeds
         res.once("finish", () => {
             // Ignores failed requests so they don't trigger notifications
             if (res.statusCode < 200 || res.statusCode >= 300) return;
@@ -103,11 +103,6 @@ app.use("/api/reports", reportRoutes);
 app.use("/api/moderator", moderatorAuthRoutes);
 // Moderator endpoints require a login session before they can be used
 app.use("/api/moderator", moderatorRoutes);
-
-app.get("/", (req, res) => {
-    res.send("Lost & Found Item Finder is running.");
-});
-
 
 // This runs Express and Socket.IO on the same HTTP server
 const httpServer = http.createServer(app);

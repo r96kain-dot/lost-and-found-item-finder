@@ -5,8 +5,6 @@ const { listMatches, getMatch, reviewMatch } = require("../controllers/matchRevi
 const { verifyClaim } = require("../controllers/claimController");
 
 const { receive, collect } = require("../controllers/itemController"); 
-//this better work. JK.
-
 const router = express.Router();
 
 // All routes are private, login route will set moderatorId in the session
@@ -19,7 +17,7 @@ router.post("/matches/:matchId/review", reviewMatch);
 // Checks claimant details before the item is handed over
 router.post("/claims/verify", verifyClaim);
 
-// Item management routes. Past ZZZzzzZ time......... but let's get it done.
+// Item management routes
 router.post("/items/receive/:reportId", receive);
 router.post("/items/collect/:matchId", collect);
 
