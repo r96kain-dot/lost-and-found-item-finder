@@ -12,7 +12,7 @@ const result = await operation(pool, {
 
     moderatorId: req.session.moderatorId
 });
-//EXPLORED ASYNC/AWAIT AND PROMISES. ASYNC/AWAIT IS MORE READABLE. PROMISES ARE MORE FLEXIBLE. I CHOSE ASYNC/AWAIT FOR THIS PROJECT.
+//Explored async/await and promises. Async/await is more readable, while promises are more flexible. I chose async/await for this project.
 
     return res
         .status(result.verified === false ? 400 : 200)
