@@ -68,7 +68,7 @@ async function receiveItem(pool, { reportId, moderatorId }) {
 
         const found = reports.find(row => row.report_id === reportId);
 
-        // Throw this error only when the report was not found fejoajfewiojfewiaojw
+        // Throw this error only when the report was not found
         if (!found) {
             throw fail(404, "Found report not FOUND.");
         }
@@ -220,6 +220,7 @@ async function collectItem(
         // Recheck the claimant's details at handover.
         const verification = await verifyClaimant(connection, {
             reportId: lost.report_id,
+            matchId,
             moderatorId,
             referenceCode,
             contactDetail

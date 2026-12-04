@@ -3,17 +3,16 @@
 const pool = require("../db/connection");
 const { receiveItem, collectItem } = require("../services/itemService");
 
-//DO NOT REPEAT YOURSELF This function is a generic handler for item operations (receive and collect)
+//This function is a generic handler for item operations (receive and collect)
 function handler(operation, buildInput){
     return async(req, res) => {
-//i am so mad
         try {
 const result = await operation(pool, {
     ...buildInput(req),
 
     moderatorId: req.session.moderatorId
 });
-//EXPLORED ASYNC/AWAIT AND PROMISES. ASYNC/AWAIT IS MORE READABLE. PROMISES ARE MORE FLEXIBLE. I CHOSE ASYNC/AWAIT FOR THIS PROJECT.
+//Explored async/await and promises. Async/await is more readable, while promises are more flexible. I chose async/await for this project.
 
     return res
         .status(result.verified === false ? 400 : 200)
@@ -42,7 +41,7 @@ const result = await operation(pool, {
 module.exports = {
     // Get the found report ID from the URL.
     receive: handler(receiveItem, req => ({
-        matchId: Number(req.params.matchId),
+        reportId: Number(req.params.reportId),
     })),
 
     //match ID and claimiant's sub details
